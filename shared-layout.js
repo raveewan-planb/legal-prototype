@@ -450,9 +450,9 @@ function ensureViewModal() {
             <div class="view-body" id="svmBody"></div>
             <div class="view-foot">
                 <button class="view-btn secondary" onclick="window.print()"><i data-lucide="printer" class="w-4 h-4"></i> พิมพ์</button>
+                <a class="view-btn secondary" id="svmDetailLink" href="#"><i data-lucide="external-link" class="w-4 h-4"></i> ดูแบบเต็มหน้า</a>
                 <span class="flex-1"></span>
-                <button class="view-btn secondary" onclick="closeViewModal()"><i data-lucide="x" class="w-4 h-4"></i> ปิด</button>
-                <a class="view-btn primary" id="svmDetailLink" href="#"><i data-lucide="external-link" class="w-4 h-4"></i> เปิดหน้าเต็ม</a>
+                <button class="view-btn primary" onclick="closeViewModal()"><i data-lucide="x" class="w-4 h-4"></i> ปิด</button>
             </div>
         </div>`;
     wrap.addEventListener('click', e => { if (e.target === wrap) closeViewModal(); });
@@ -705,7 +705,8 @@ function vmContract(map, page) {
         sub: { repository: 'คลังสัญญา', approve: 'อนุมัติสัญญา', renew: 'ต่ออายุสัญญา', tracking: 'ติดตามสัญญา' }[page] + ' · ' + no,
         title: t(['ชื่อสัญญา']) || 'รายละเอียดสัญญา',
         chips: [VM.chip(page === 'renew' ? (t(['สถานะการต่อสัญญา']) || status) : page === 'tracking' ? (t(['สถานะการติดตาม']) || status) : status, 'activity'), VM.chip(risk, 'triangle-alert'), `<span class="view-chip blue"><i data-lucide="tag"></i>${t(['ประเภทสัญญา']) || 'สัญญาจ้างบริการ'}</span>`].join(''),
-        body: lead + order.map(k => sections[k]).join('')
+        body: lead + order.map(k => sections[k]).join(''),
+        full: (STEPS[Math.max(1, Math.min(step, STEPS.length)) - 1] || STEPS[0]).file
     };
 }
 
@@ -740,6 +741,7 @@ function vmMemo(map) {
     }).join('');
 
     return {
+        full: ['memo-step1-create.html', 'memo-step2-boss-approve.html', 'memo-step3-legal-approve.html', 'memo-step4-legal-process.html'][Math.min(cur, 4) - 1],
         icon: 'notebook-pen',
         sub: 'บันทึกข้อความ · ' + no,
         title: t(['เรื่อง']) || 'บันทึกข้อความ',
@@ -790,7 +792,7 @@ function openViewModal(btn) {
     const m = oc.match(/location\.href\s*=\s*['"]([^'"]+)['"]/);
     if (!href && m) href = m[1];
     const link = document.getElementById('svmDetailLink');
-    if (href && href !== '#') { link.href = href; link.style.display = ''; } else link.style.display = 'none';
+    link.href = href && href !== '#' ? href : data.full;
 
     document.getElementById('sharedViewModal').classList.add('open');
     document.body.style.overflow = 'hidden';

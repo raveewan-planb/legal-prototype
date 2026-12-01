@@ -1482,3 +1482,16 @@ thead th { background: linear-gradient(180deg, #CFE6FF 0%, #8FD6FB 100%) !import
 .ef-field select { padding-right: 34px; cursor: pointer; }
 .topbar-user { cursor: default !important; padding-right: 4px; }
 .topbar-user:hover { background: transparent !important; }
+
+.ml-\[260px\] .table-wrapper,
+.ml-\[260px\] .overflow-x-auto:has(> table),
+.ml-\[260px\] .overflow-auto:has(> table) {
+    max-height: calc(100vh - 230px);
+    overflow: auto;
+}
+.ml-\[260px\] table > thead > tr > th,
+.ml-\[260px\] table > thead > tr > th.sortable {
+    position: sticky !important;
+    top: 0;
+    z-index: 4;
+}
