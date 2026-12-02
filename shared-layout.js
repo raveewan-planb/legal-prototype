@@ -1554,6 +1554,95 @@ document.addEventListener('click', function (e) {
     openEditModal_(btn);
 }, true);
 
+/* ── Table Pagination (shared) ── */
+const TP_SIZES = [10, 20, 50, 100, 0];
+
+function tpKey() { return 'tpSize:' + (location.pathname.split('/').pop() || ''); }
+
+function tpSetup(table) {
+    if (table.dataset.tp) return;
+    const tbody = table.tBodies[0];
+    if (!tbody) return;
+    table.dataset.tp = '1';
+    let saved = 10;
+    try { const v = parseInt(localStorage.getItem(tpKey()), 10); if (TP_SIZES.includes(v)) saved = v; } catch (e) {}
+    const st = { size: saved, page: 1 };
+    const wrap = table.closest('.table-wrapper, .overflow-x-auto, .overflow-auto') || table;
+    const card = table.closest('.table-card, .table-view, .rounded-xl') || wrap.parentElement;
+    let old = card.querySelector('.table-footer, .pagination');
+    const footer = document.createElement('div');
+    footer.className = 'table-footer tp-footer';
+    footer.innerHTML = `
+        <div class="tp-left">
+            <label class="page-size">แสดง
+                <select class="tp-size">${TP_SIZES.map(n => `<option value="${n}" ${n === st.size ? 'selected' : ''}>${n || 'ทั้งหมด'}</option>`).join('')}</select>
+                รายการ</label>
+            <span class="table-footer-info tp-info"></span>
+        </div>
+        <div class="table-footer-pager tp-pager"></div>`;
+    if (old && !table.contains(old)) old.replaceWith(footer);
+    else wrap.insertAdjacentElement('afterend', footer);
+
+    const render = () => {
+        const rows = [...tbody.rows].filter(r => r.cells.length > 1);
+        const match = rows.filter(r => r.style.display !== 'none');
+        const per = st.size || Math.max(match.length, 1);
+        const pages = Math.max(1, Math.ceil(match.length / per));
+        st.page = Math.min(Math.max(1, st.page), pages);
+        rows.forEach(r => r.classList.remove('pg-hide'));
+        if (st.size) match.forEach((r, i) => { if (i < (st.page - 1) * per || i >= st.page * per) r.classList.add('pg-hide'); });
+        const from = match.length ? (st.page - 1) * per + 1 : 0;
+        const to = Math.min(st.page * per, match.length);
+        footer.querySelector('.tp-info').innerHTML = `แสดง <b>${from}-${to}</b> จาก <b>${match.length}</b> รายการ`;
+        const nums = [];
+        for (let i = 1; i <= pages; i++) {
+            if (i === 1 || i === pages || Math.abs(i - st.page) <= 1) nums.push(i);
+            else if (nums[nums.length - 1] !== '…') nums.push('…');
+        }
+        footer.querySelector('.tp-pager').innerHTML =
+            `<button class="pg-nav" data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} aria-label="ก่อนหน้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>` +
+            nums.map(n => n === '…' ? '<span class="pg-ellipsis">…</span>' : `<button class="pg-num ${n === st.page ? 'pg-active' : ''}" data-pg="${n}">${n}</button>`).join('') +
+            `<button class="pg-nav" data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''} aria-label="ถัดไป"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>`;
+    };
+
+    footer.addEventListener('click', e => {
+        const b = e.target.closest('[data-pg]');
+        if (!b || b.disabled) return;
+        e.stopImmediatePropagation();
+        st.page = +b.dataset.pg;
+        render();
+        wrap.scrollTop = 0;
+    }, true);
+    footer.querySelector('.tp-size').addEventListener('change', e => {
+        st.size = +e.target.value;
+        st.page = 1;
+        try { localStorage.setItem(tpKey(), String(st.size)); } catch (err) {}
+        render();
+        wrap.scrollTop = 0;
+    });
+
+    let timer = null;
+    new MutationObserver(ms => {
+        if (!ms.some(m => m.type === 'attributes' ? m.target.tagName === 'TR' : [...m.addedNodes, ...m.removedNodes].some(n => n.nodeName === 'TR'))) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { st.page = 1; render(); }, 30);
+    }).observe(tbody, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+
+    table.tp = { render, state: st };
+    render();
+}
+
+function tpInit() {
+    const file = (location.pathname.split('/').pop() || '').toLowerCase();
+    if (/^(step\d|memo-step|dashboard|index)/.test(file)) return;
+    document.querySelectorAll('.ml-\\[260px\\] table').forEach(t => {
+        if (t.closest('.tab-panel, .view-modal, .modal-box') || t.classList.contains('signer-table')) return;
+        if (!t.tBodies[0] || t.tBodies[0].rows.length < 2) return;
+        tpSetup(t);
+    });
+}
+document.addEventListener('DOMContentLoaded', () => setTimeout(tpInit, 20));
+
 /* ── Sortable Tables ── */
 function enableSortableTables(root) {
     const scope = root || document;

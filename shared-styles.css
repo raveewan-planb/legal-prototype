@@ -1495,3 +1495,11 @@ thead th { background: linear-gradient(180deg, #CFE6FF 0%, #8FD6FB 100%) !import
     top: 0;
     z-index: 4;
 }
+
+.pg-hide { display: none !important; }
+.tp-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.tp-footer .page-size select { min-width: 84px; }
+@media (max-width: 640px) {
+    .tp-left { width: 100%; justify-content: space-between; }
+    .tp-footer .table-footer-pager { width: 100%; justify-content: center; }
+}
